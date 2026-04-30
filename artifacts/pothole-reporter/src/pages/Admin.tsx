@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import {
   useGetAdminStats,
   useListAllReports,
-  useListAdminUsers,
+  // useListAdminUsers,
   useUpdateReportStatus,
   type Report,
   type ReportStatus,
@@ -76,7 +76,8 @@ export default function Admin() {
   const [filter, setFilter] = useState<"all" | ReportStatus>("all");
   const { data: reports, isLoading } = useListAllReports();
   const { data: stats } = useGetAdminStats();
-  const { data: users } = useListAdminUsers();
+  // const { data: users } = useListAdminUsers();
+  const users: any[] = [];
   const updateStatus = useUpdateReportStatus();
   const { toast } = useToast();
   const userList = useMemo(() => users ?? [], [users]);

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import React, { createContext, useContext, useState, useEffect, useCallback } from "react";
 import type { AuthUser } from "@workspace/api-client-react";
 
 export type { AuthUser };
@@ -13,6 +13,8 @@ interface AuthState {
   refresh: () => Promise<void>;
 }
 
+const AuthContext = createContext<AuthState | null>(null);
+
 async function fetchCurrentUser(): Promise<AuthUser | null> {
   const res = await fetch("/api/auth/user", { credentials: "include" });
   if (!res.ok) return null;
@@ -20,7 +22,7 @@ async function fetchCurrentUser(): Promise<AuthUser | null> {
   return data.user ?? null;
 }
 
-export function useAuth(): AuthState {
+export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -89,13 +91,27 @@ export function useAuth(): AuthState {
       });
   }, []);
 
-  return {
-    user,
-    isLoading,
-    isAuthenticated: !!user,
-    login,
-    loginWithEmail,
-    logout,
-    refresh,
-  };
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        isLoading,
+        isAuthenticated: !!user,
+        login,
+        loginWithEmail,
+        logout,
+        refresh,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth(): AuthState {
+  const context = useContext(AuthContext);
+  if (!context) {
+    throw new Error("useAuth must be used within an AuthProvider");
+  }
+  return context;
 }

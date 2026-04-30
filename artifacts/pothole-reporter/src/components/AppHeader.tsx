@@ -10,7 +10,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { Construction, LayoutDashboard, ShieldCheck } from "lucide-react";
+import { Construction, LayoutDashboard, ShieldCheck, MapPin } from "lucide-react";
 import { EmailLoginForm } from "./EmailLoginForm";
 
 export function AppHeader() {
@@ -29,7 +29,7 @@ export function AppHeader() {
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4">
         <Link href="/" className="flex items-center gap-2" data-testid="link-logo">
           <span className="grid h-9 w-9 place-items-center rounded-lg bg-primary text-primary-foreground shadow-sm">
-            <Construction className="h-5 w-5" />
+            <MapPin className="h-5 w-5" />
           </span>
           <div className="leading-tight">
             <p className="text-base font-semibold tracking-tight">Pothole Reporter</p>
