@@ -58,6 +58,10 @@ function getSafeReturnTo(value: unknown): string {
   return value;
 }
 
+// Only this email is allowed to hold the admin role. Everyone else is a
+// regular user, regardless of sign-up order.
+const ADMIN_EMAIL = "kaviyadharshini.works@gmail.com";
+
 async function upsertUser(claims: Record<string, unknown>) {
   const userData = {
     id: claims.sub as string,
@@ -69,25 +73,29 @@ async function upsertUser(claims: Record<string, unknown>) {
       | null,
   };
 
-  // Bootstrap: the very first user becomes admin so the admin dashboard
-  // is reachable without any out-of-band SQL setup.
-  const countResult = await db.execute<{ count: number }>(
-    sql`SELECT COUNT(*)::int AS count FROM users`,
-  );
-  const countRow = countResult.rows[0];
-  const isFirstUser = Number(countRow?.count ?? 0) === 0;
+  const role: "admin" | "user" =
+    userData.email?.toLowerCase() === ADMIN_EMAIL.toLowerCase()
+      ? "admin"
+      : "user";
 
   const [user] = await db
     .insert(usersTable)
-    .values({ ...userData, role: isFirstUser ? "admin" : "user" })
+    .values({ ...userData, role })
     .onConflictDoUpdate({
       target: usersTable.id,
       set: {
         ...userData,
+        role,
         updatedAt: new Date(),
       },
     })
     .returning();
+
+  // Defensive sweep: make sure no stale admin rows exist for any other email.
+  await db.execute(
+    sql`UPDATE users SET role = 'user' WHERE role = 'admin' AND lower(email) <> lower(${ADMIN_EMAIL})`,
+  );
+
   return user;
 }
 
