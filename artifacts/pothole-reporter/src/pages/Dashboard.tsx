@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { Link } from "wouter";
 import { useAuth } from "@workspace/replit-auth-web";
 import {
@@ -38,13 +39,23 @@ const STATUS_VISUAL: Record<
   Rejected: { Icon: XCircle, tint: "text-rose-700 bg-rose-100" },
 };
 
+type Filter = "all" | ReportStatus;
+
 export default function Dashboard() {
   const { user } = useAuth();
+  const isAdmin = user?.role === "admin";
   const { data: reports, isLoading: reportsLoading } = useListMyReports();
   const { data: stats } = useGetMyStats();
+  const [filter, setFilter] = useState<Filter>("all");
 
   const countByStatus = (s: ReportStatus) =>
     stats?.byStatus.find((b) => b.status === s)?.count ?? 0;
+
+  const filtered = (reports ?? []).filter((r) =>
+    filter === "all" ? true : r.status === filter,
+  );
+
+  const filterLabel = filter === "all" ? "All your reports" : `${filter} reports`;
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-8">
@@ -58,64 +69,85 @@ export default function Dashboard() {
             progressing.
           </p>
         </div>
-        <Link href="/report">
-          <Button size="lg" data-testid="button-new-report">
-            <Plus className="mr-2 h-4 w-4" />
-            Report a pothole
-          </Button>
-        </Link>
+        {!isAdmin && (
+          <Link href="/report">
+            <Button size="lg" data-testid="button-new-report">
+              <Plus className="mr-2 h-4 w-4" />
+              Report a pothole
+            </Button>
+          </Link>
+        )}
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <Card data-testid="stat-total">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2">
-              <span className="grid h-8 w-8 place-items-center rounded-md bg-primary/10 text-primary">
-                <Sparkles className="h-4 w-4" />
-              </span>
-              <p className="text-xs uppercase tracking-wide text-muted-foreground">
-                Total
-              </p>
-            </div>
-            <p className="mt-2 text-2xl font-semibold">{stats?.total ?? 0}</p>
-          </CardContent>
-        </Card>
+        <StatTile
+          active={filter === "all"}
+          onClick={() => setFilter("all")}
+          label="Total"
+          value={stats?.total ?? 0}
+          Icon={Sparkles}
+          tint="text-primary bg-primary/10"
+          testId="stat-total"
+        />
         {STATUS_ORDER.map((s) => {
           const v = STATUS_VISUAL[s];
           return (
-            <Card key={s} data-testid={`stat-${s.replace(/\s+/g, "-").toLowerCase()}`}>
-              <CardContent className="p-4">
-                <div className="flex items-center gap-2">
-                  <span
-                    className={`grid h-8 w-8 place-items-center rounded-md ${v.tint}`}
-                  >
-                    <v.Icon className="h-4 w-4" />
-                  </span>
-                  <p className="text-xs uppercase tracking-wide text-muted-foreground">
-                    {s}
-                  </p>
-                </div>
-                <p className="mt-2 text-2xl font-semibold">{countByStatus(s)}</p>
-              </CardContent>
-            </Card>
+            <StatTile
+              key={s}
+              active={filter === s}
+              onClick={() => setFilter(s)}
+              label={s}
+              value={countByStatus(s)}
+              Icon={v.Icon}
+              tint={v.tint}
+              testId={`stat-${s.replace(/\s+/g, "-").toLowerCase()}`}
+            />
           );
         })}
       </div>
 
       <div>
-        <h2 className="mb-4 text-lg font-semibold">Your reports</h2>
+        <div className="mb-4 flex items-center justify-between">
+          <h2 className="text-lg font-semibold">{filterLabel}</h2>
+          {filter !== "all" && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setFilter("all")}
+              data-testid="button-clear-filter"
+            >
+              Clear filter
+            </Button>
+          )}
+        </div>
         {reportsLoading ? (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
             {Array.from({ length: 6 }).map((_, i) => (
               <Skeleton key={i} className="h-72 w-full" />
             ))}
           </div>
-        ) : reports && reports.length > 0 ? (
+        ) : filtered.length > 0 ? (
           <div className="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {reports.map((r) => (
+            {filtered.map((r) => (
               <ReportCard key={r.id} report={r} />
             ))}
           </div>
+        ) : reports && reports.length > 0 ? (
+          <Card className="border-dashed">
+            <CardContent className="flex flex-col items-center justify-center gap-2 py-12 text-center">
+              <p className="font-medium">No reports in this category yet.</p>
+              <p className="max-w-md text-sm text-muted-foreground">
+                Try a different filter to see your other reports.
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setFilter("all")}
+              >
+                Show all reports
+              </Button>
+            </CardContent>
+          </Card>
         ) : (
           <Card className="border-dashed">
             <CardContent className="flex flex-col items-center justify-center gap-3 py-16 text-center">
@@ -123,19 +155,66 @@ export default function Dashboard() {
                 <Plus className="h-6 w-6" />
               </span>
               <p className="font-medium">You haven't reported any potholes yet.</p>
-              <p className="max-w-md text-sm text-muted-foreground">
-                Snap a photo of road damage and submit your first report.
-              </p>
-              <Link href="/report">
-                <Button data-testid="button-empty-new-report">
-                  <Plus className="mr-2 h-4 w-4" />
-                  Report a pothole
-                </Button>
-              </Link>
+              {!isAdmin && (
+                <>
+                  <p className="max-w-md text-sm text-muted-foreground">
+                    Snap a photo of road damage and submit your first report.
+                  </p>
+                  <Link href="/report">
+                    <Button data-testid="button-empty-new-report">
+                      <Plus className="mr-2 h-4 w-4" />
+                      Report a pothole
+                    </Button>
+                  </Link>
+                </>
+              )}
             </CardContent>
           </Card>
         )}
       </div>
     </div>
+  );
+}
+
+interface StatTileProps {
+  active: boolean;
+  onClick: () => void;
+  label: string;
+  value: number;
+  Icon: typeof Clock;
+  tint: string;
+  testId: string;
+}
+
+function StatTile({
+  active,
+  onClick,
+  label,
+  value,
+  Icon,
+  tint,
+  testId,
+}: StatTileProps) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      data-testid={testId}
+      className={`group rounded-lg border bg-card p-4 text-left transition-all hover:shadow-md ${
+        active
+          ? "border-primary ring-2 ring-primary/30"
+          : "border-border"
+      }`}
+    >
+      <div className="flex items-center gap-2">
+        <span className={`grid h-8 w-8 place-items-center rounded-md ${tint}`}>
+          <Icon className="h-4 w-4" />
+        </span>
+        <p className="text-xs uppercase tracking-wide text-muted-foreground">
+          {label}
+        </p>
+      </div>
+      <p className="mt-2 text-2xl font-semibold">{value}</p>
+    </button>
   );
 }

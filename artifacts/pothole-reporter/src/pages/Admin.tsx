@@ -115,6 +115,8 @@ export default function Admin() {
           Icon={ClipboardList}
           tint="text-primary bg-primary/10"
           testId="stat-admin-total"
+          active={filter === "all"}
+          onClick={() => setFilter("all")}
         />
         <StatCard
           label="Users"
@@ -140,6 +142,8 @@ export default function Admin() {
               Icon={Icon}
               tint={STATUS_TINT[s]}
               testId={`stat-admin-${s.replace(/\s+/g, "-").toLowerCase()}`}
+              active={filter === s}
+              onClick={() => setFilter(s)}
             />
           );
         })}
@@ -275,22 +279,51 @@ interface StatCardProps {
   Icon: typeof Upload;
   tint: string;
   testId: string;
+  active?: boolean;
+  onClick?: () => void;
 }
 
-function StatCard({ label, value, Icon, tint, testId }: StatCardProps) {
+function StatCard({
+  label,
+  value,
+  Icon,
+  tint,
+  testId,
+  active,
+  onClick,
+}: StatCardProps) {
+  const inner = (
+    <>
+      <div className="flex items-center gap-2">
+        <span className={`grid h-8 w-8 place-items-center rounded-md ${tint}`}>
+          <Icon className="h-4 w-4" />
+        </span>
+        <p className="text-xs uppercase tracking-wide text-muted-foreground">
+          {label}
+        </p>
+      </div>
+      <p className="mt-2 text-2xl font-semibold">{value}</p>
+    </>
+  );
+
+  if (onClick) {
+    return (
+      <button
+        type="button"
+        onClick={onClick}
+        data-testid={testId}
+        className={`rounded-lg border bg-card p-4 text-left transition-all hover:shadow-md ${
+          active ? "border-primary ring-2 ring-primary/30" : "border-border"
+        }`}
+      >
+        {inner}
+      </button>
+    );
+  }
+
   return (
     <Card data-testid={testId}>
-      <CardContent className="p-4">
-        <div className="flex items-center gap-2">
-          <span className={`grid h-8 w-8 place-items-center rounded-md ${tint}`}>
-            <Icon className="h-4 w-4" />
-          </span>
-          <p className="text-xs uppercase tracking-wide text-muted-foreground">
-            {label}
-          </p>
-        </div>
-        <p className="mt-2 text-2xl font-semibold">{value}</p>
-      </CardContent>
+      <CardContent className="p-4">{inner}</CardContent>
     </Card>
   );
 }

@@ -34,6 +34,21 @@ function RequireAuth({ children }: { children: React.ReactNode }) {
   return <>{children}</>;
 }
 
+function RequireUserOnly({ children }: { children: React.ReactNode }) {
+  const { user, isAuthenticated, isLoading } = useAuth();
+  if (isLoading) {
+    return (
+      <div className="flex min-h-[60vh] items-center justify-center text-sm text-muted-foreground">
+        Loading…
+      </div>
+    );
+  }
+  if (!isAuthenticated) return <Redirect to="/" />;
+  // Admins don't submit reports — send them to their dashboard.
+  if (user?.role === "admin") return <Redirect to="/admin" />;
+  return <>{children}</>;
+}
+
 function RequireAdmin({ children }: { children: React.ReactNode }) {
   const { user, isAuthenticated, isLoading } = useAuth();
   if (isLoading) {
@@ -58,9 +73,9 @@ function Router() {
         </RequireAuth>
       </Route>
       <Route path="/report">
-        <RequireAuth>
+        <RequireUserOnly>
           <Report />
-        </RequireAuth>
+        </RequireUserOnly>
       </Route>
       <Route path="/admin">
         <RequireAdmin>
