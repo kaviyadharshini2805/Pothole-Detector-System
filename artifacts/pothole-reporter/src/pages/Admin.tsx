@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import {
-  useListAllReports,
   useGetAdminStats,
+  useListAllReports,
+  useListAdminUsers,
   useUpdateReportStatus,
   type Report,
   type ReportStatus,
@@ -26,6 +27,7 @@ import {
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { StatusBadge } from "@/components/StatusBadge";
 import {
   CalendarClock,
@@ -74,8 +76,10 @@ export default function Admin() {
   const [filter, setFilter] = useState<"all" | ReportStatus>("all");
   const { data: reports, isLoading } = useListAllReports();
   const { data: stats } = useGetAdminStats();
+  const { data: users } = useListAdminUsers();
   const updateStatus = useUpdateReportStatus();
   const { toast } = useToast();
+  const userList = useMemo(() => users ?? [], [users]);
 
   const onChange = async (id: number, status: ReportStatus) => {
     try {
@@ -265,6 +269,59 @@ export default function Admin() {
                   ))}
                 </TableBody>
               </Table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardContent className="space-y-4 p-4">
+          <div>
+            <h2 className="text-lg font-semibold">Users</h2>
+            <p className="text-sm text-muted-foreground">
+              Everyone signed into the app, with their profile details and report counts.
+            </p>
+          </div>
+          {userList.length === 0 ? (
+            <div className="py-8 text-sm text-muted-foreground">No users yet.</div>
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {userList.map((u) => (
+                <div key={u.id} className="rounded-lg border border-border p-4">
+                  <div className="flex items-start gap-3">
+                    <Avatar className="h-10 w-10">
+                      <AvatarImage src={u.profileImageUrl ?? undefined} alt="" />
+                      <AvatarFallback>
+                        {(u.firstName?.[0] ?? u.email?.[0] ?? "U").toUpperCase()}
+                      </AvatarFallback>
+                    </Avatar>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="truncate font-medium">
+                          {[u.firstName, u.lastName].filter(Boolean).join(" ") || u.email}
+                        </p>
+                        <Badge variant={u.role === "admin" ? "default" : "secondary"}>
+                          {u.role}
+                        </Badge>
+                      </div>
+                      <p className="truncate text-sm text-muted-foreground">{u.email}</p>
+                    </div>
+                  </div>
+                  <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
+                    <div>
+                      <p className="text-xs uppercase text-muted-foreground">Reports</p>
+                      <p className="font-medium">{u.reportCount ?? 0}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs uppercase text-muted-foreground">Joined</p>
+                      <p className="font-medium">
+                        {u.createdAt ? new Date(u.createdAt).toLocaleDateString() : "—"}
+                      </p>
+                    </div>
+                  </div>
+                  <p className="mt-3 break-all text-xs text-muted-foreground">{u.id}</p>
+                </div>
+              ))}
             </div>
           )}
         </CardContent>

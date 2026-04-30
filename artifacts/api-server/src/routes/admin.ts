@@ -82,6 +82,39 @@ router.get("/admin/reports", requireAdmin, async (_req: Request, res: Response) 
   res.json(rows.map(serializeReport));
 });
 
+router.get("/admin/users", requireAdmin, async (_req: Request, res: Response) => {
+  const rows = await db
+    .select({
+      id: usersTable.id,
+      email: usersTable.email,
+      firstName: usersTable.firstName,
+      lastName: usersTable.lastName,
+      profileImageUrl: usersTable.profileImageUrl,
+      role: usersTable.role,
+      createdAt: usersTable.createdAt,
+      updatedAt: usersTable.updatedAt,
+    })
+    .from(usersTable)
+    .orderBy(desc(usersTable.createdAt));
+
+  const counts = await db
+    .select({
+      userId: reportsTable.userId,
+      count: sql<number>`count(*)::int`,
+    })
+    .from(reportsTable)
+    .groupBy(reportsTable.userId);
+
+  const reportCounts = new Map(counts.map((row) => [row.userId, Number(row.count)]));
+
+  res.json(
+    rows.map((row) => ({
+      ...row,
+      reportCount: reportCounts.get(row.id) ?? 0,
+    })),
+  );
+});
+
 router.get("/admin/stats", requireAdmin, async (_req: Request, res: Response) => {
   const statusRows = await db
     .select({
