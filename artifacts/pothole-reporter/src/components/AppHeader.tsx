@@ -1,12 +1,22 @@
+import { useState } from "react";
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@workspace/replit-auth-web";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 import { Construction, LayoutDashboard, ShieldCheck } from "lucide-react";
+import { EmailLoginForm } from "./EmailLoginForm";
 
 export function AppHeader() {
-  const { user, isAuthenticated, login, logout } = useAuth();
+  const { user, isAuthenticated, logout } = useAuth();
   const [location] = useLocation();
+  const [loginOpen, setLoginOpen] = useState(false);
 
   const initials = user
     ? ((user.firstName?.[0] ?? "") + (user.lastName?.[0] ?? "") ||
@@ -58,6 +68,14 @@ export function AppHeader() {
 
           {isAuthenticated ? (
             <div className="ml-2 flex items-center gap-3">
+              <div className="hidden text-right text-xs leading-tight sm:block">
+                <p className="font-medium text-foreground">
+                  {user?.firstName || user?.email}
+                </p>
+                {user?.email && user.firstName && (
+                  <p className="text-muted-foreground">{user.email}</p>
+                )}
+              </div>
               <Avatar className="h-8 w-8">
                 <AvatarImage src={user?.profileImageUrl ?? undefined} alt="" />
                 <AvatarFallback className="bg-accent text-accent-foreground text-xs font-semibold">
@@ -70,16 +88,33 @@ export function AppHeader() {
                 onClick={logout}
                 data-testid="button-logout"
               >
-                Sign out
+                Switch account
               </Button>
             </div>
           ) : (
-            <Button onClick={login} size="sm" data-testid="button-login">
+            <Button
+              onClick={() => setLoginOpen(true)}
+              size="sm"
+              data-testid="button-login"
+            >
               Sign in
             </Button>
           )}
         </nav>
       </div>
+
+      <Dialog open={loginOpen} onOpenChange={setLoginOpen}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Sign in</DialogTitle>
+            <DialogDescription>
+              Enter your email to sign in or start a new account. No password
+              required.
+            </DialogDescription>
+          </DialogHeader>
+          <EmailLoginForm size="lg" onSignedIn={() => setLoginOpen(false)} />
+        </DialogContent>
+      </Dialog>
     </header>
   );
 }

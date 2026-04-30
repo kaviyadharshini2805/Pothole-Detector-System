@@ -8,21 +8,21 @@ import {
   MapPin,
   Sparkles,
   ShieldCheck,
-  ArrowRight,
 } from "lucide-react";
 import { useListRecentReports } from "@workspace/api-client-react";
 import { ReportCard } from "@/components/ReportCard";
+import { EmailLoginForm } from "@/components/EmailLoginForm";
 
 export default function Landing() {
-  const { isAuthenticated, isLoading, login } = useAuth();
+  const { isAuthenticated, isLoading, user } = useAuth();
   const [, setLocation] = useLocation();
   const { data: feed } = useListRecentReports();
 
   useEffect(() => {
     if (!isLoading && isAuthenticated) {
-      setLocation("/dashboard");
+      setLocation(user?.role === "admin" ? "/admin" : "/dashboard");
     }
-  }, [isLoading, isAuthenticated, setLocation]);
+  }, [isLoading, isAuthenticated, user, setLocation]);
 
   return (
     <div className="space-y-16 pb-16">
@@ -46,18 +46,19 @@ export default function Landing() {
                 public works can prioritize fixes — keeping your streets safer
                 for everyone.
               </p>
-              <div className="flex flex-wrap gap-3">
-                <Button
-                  size="lg"
-                  onClick={login}
-                  data-testid="button-cta-signin"
-                >
-                  Sign in to report
-                  <ArrowRight className="ml-2 h-4 w-4" />
-                </Button>
+              <div className="space-y-3">
+                <EmailLoginForm size="lg" />
+                <p className="text-xs text-muted-foreground">
+                  No password needed — just type your email to start reporting.
+                </p>
                 <a href="#feed">
-                  <Button size="lg" variant="outline" data-testid="button-cta-feed">
-                    See recent reports
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    className="-ml-3"
+                    data-testid="button-cta-feed"
+                  >
+                    Or browse recent reports →
                   </Button>
                 </a>
               </div>

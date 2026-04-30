@@ -8,24 +8,34 @@ interface AuthState {
   isLoading: boolean;
   isAuthenticated: boolean;
   login: () => void;
+  loginWithEmail: (email: string) => Promise<AuthUser>;
   logout: () => void;
+  refresh: () => Promise<void>;
+}
+
+async function fetchCurrentUser(): Promise<AuthUser | null> {
+  const res = await fetch("/api/auth/user", { credentials: "include" });
+  if (!res.ok) return null;
+  const data = (await res.json()) as { user: AuthUser | null };
+  return data.user ?? null;
 }
 
 export function useAuth(): AuthState {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
+  const refresh = useCallback(async () => {
+    const current = await fetchCurrentUser();
+    setUser(current);
+    setIsLoading(false);
+  }, []);
+
   useEffect(() => {
     let cancelled = false;
-
-    fetch("/api/auth/user", { credentials: "include" })
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json() as Promise<{ user: AuthUser | null }>;
-      })
-      .then((data) => {
+    fetchCurrentUser()
+      .then((u) => {
         if (!cancelled) {
-          setUser(data.user ?? null);
+          setUser(u);
           setIsLoading(false);
         }
       })
@@ -35,7 +45,6 @@ export function useAuth(): AuthState {
           setIsLoading(false);
         }
       });
-
     return () => {
       cancelled = true;
     };
@@ -47,8 +56,37 @@ export function useAuth(): AuthState {
     window.location.href = `/api/login?returnTo=${encodeURIComponent(base)}`;
   }, []);
 
+  const loginWithEmail = useCallback(
+    async (email: string): Promise<AuthUser> => {
+      const res = await fetch("/api/auth/email-login", {
+        method: "POST",
+        credentials: "include",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+      const body = (await res.json().catch(() => ({}))) as {
+        user?: AuthUser;
+        error?: string;
+      };
+      if (!res.ok || !body.user) {
+        throw new Error(body.error || "Sign-in failed.");
+      }
+      setUser(body.user);
+      setIsLoading(false);
+      return body.user;
+    },
+    [],
+  );
+
   const logout = useCallback(() => {
-    window.location.href = "/api/logout";
+    fetch("/api/logout", { method: "POST", credentials: "include" })
+      .catch(() => {})
+      .finally(() => {
+        setUser(null);
+        const meta = import.meta as unknown as { env?: { BASE_URL?: string } };
+        const base = (meta.env?.BASE_URL ?? "/").replace(/\/+$/, "") || "/";
+        window.location.href = base;
+      });
   }, []);
 
   return {
@@ -56,6 +94,8 @@ export function useAuth(): AuthState {
     isLoading,
     isAuthenticated: !!user,
     login,
+    loginWithEmail,
     logout,
+    refresh,
   };
 }

@@ -107,6 +107,75 @@ router.get("/auth/user", (req: Request, res: Response) => {
   );
 });
 
+// Lightweight email-only sign-in (no password). Useful for fast multi-account
+// testing — type any email and you're in. Admin role is still locked to
+// ADMIN_EMAIL above.
+router.post("/auth/email-login", async (req: Request, res: Response) => {
+  const rawEmail = (req.body?.email ?? "").toString().trim().toLowerCase();
+  const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(rawEmail);
+  if (!emailValid) {
+    res.status(400).json({ error: "Please enter a valid email address." });
+    return;
+  }
+
+  const role: "admin" | "user" =
+    rawEmail === ADMIN_EMAIL.toLowerCase() ? "admin" : "user";
+
+  // Stable id derived from the email so repeat sign-ins land on the same row.
+  const id = `email:${rawEmail}`;
+  const namePart = rawEmail.split("@")[0] ?? rawEmail;
+  const userData = {
+    id,
+    email: rawEmail,
+    firstName:
+      namePart.charAt(0).toUpperCase() + namePart.slice(1).replace(/[._-]/g, " "),
+    lastName: null,
+    profileImageUrl: null,
+  };
+
+  const [user] = await db
+    .insert(usersTable)
+    .values({ ...userData, role })
+    .onConflictDoUpdate({
+      target: usersTable.id,
+      set: {
+        email: userData.email,
+        role,
+        updatedAt: new Date(),
+      },
+    })
+    .returning();
+
+  // Defensive sweep so only ADMIN_EMAIL ever holds the admin role.
+  await db.execute(
+    sql`UPDATE users SET role = 'user' WHERE role = 'admin' AND lower(email) <> lower(${ADMIN_EMAIL})`,
+  );
+
+  // Drop any prior session cookie so switching accounts is instant.
+  const existingSid = getSessionId(req);
+  if (existingSid) {
+    await deleteSession(existingSid);
+  }
+
+  const sessionData: SessionData = {
+    user: {
+      id: user.id,
+      email: user.email,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      profileImageUrl: user.profileImageUrl,
+      role: (user.role === "admin" ? "admin" : "user") as "user" | "admin",
+    },
+    // Synthetic token — there's no OIDC handshake for email login.
+    access_token: `email:${id}`,
+  };
+
+  const sid = await createSession(sessionData);
+  setSessionCookie(res, sid);
+
+  res.json({ user: sessionData.user });
+});
+
 router.get("/login", async (req: Request, res: Response) => {
   const config = await getOidcConfig();
   const callbackUrl = `${getOrigin(req)}/api/callback`;
@@ -206,18 +275,16 @@ router.get("/callback", async (req: Request, res: Response) => {
 });
 
 router.get("/logout", async (req: Request, res: Response) => {
-  const config = await getOidcConfig();
-  const origin = getOrigin(req);
-
   const sid = getSessionId(req);
   await clearSession(res, sid);
+  // Email-login sessions don't need OIDC end-session — just clear cookie and go home.
+  res.redirect("/");
+});
 
-  const endSessionUrl = oidc.buildEndSessionUrl(config, {
-    client_id: process.env.REPL_ID!,
-    post_logout_redirect_uri: origin,
-  });
-
-  res.redirect(endSessionUrl.href);
+router.post("/logout", async (req: Request, res: Response) => {
+  const sid = getSessionId(req);
+  await clearSession(res, sid);
+  res.json({ ok: true });
 });
 
 router.post(
