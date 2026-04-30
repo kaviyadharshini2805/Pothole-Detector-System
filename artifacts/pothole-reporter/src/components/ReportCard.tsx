@@ -1,5 +1,6 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { StatusBadge } from "./StatusBadge";
+import { StatusTimeline } from "./StatusTimeline";
 import { MapPin, Sparkles, User } from "lucide-react";
 import type { Report } from "@workspace/api-client-react";
 import { formatDistanceToNow } from "date-fns";
@@ -14,9 +15,14 @@ function imageHref(objectPath: string): string {
 interface ReportCardProps {
   report: Report;
   showReporter?: boolean;
+  showTimeline?: boolean;
 }
 
-export function ReportCard({ report, showReporter = false }: ReportCardProps) {
+export function ReportCard({
+  report,
+  showReporter = false,
+  showTimeline = true,
+}: ReportCardProps) {
   const created = report.createdAt ? new Date(report.createdAt) : null;
   return (
     <Card
@@ -41,7 +47,13 @@ export function ReportCard({ report, showReporter = false }: ReportCardProps) {
         )}
       </div>
 
-      <CardContent className="space-y-2 p-4">
+      <CardContent className="space-y-3 p-4">
+        {showTimeline && (
+          <div className="rounded-md border border-border bg-muted/30 px-3 pt-3 pb-2">
+            <StatusTimeline status={report.status} />
+          </div>
+        )}
+
         {report.description ? (
           <p className="line-clamp-2 text-sm text-foreground">
             {report.description}
