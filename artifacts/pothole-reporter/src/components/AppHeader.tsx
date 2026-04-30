@@ -30,17 +30,7 @@ export function AppHeader() {
         <nav className="flex items-center gap-1">
           {isAuthenticated && (
             <>
-              <Link href="/dashboard">
-                <Button
-                  variant={location === "/dashboard" ? "secondary" : "ghost"}
-                  size="sm"
-                  data-testid="link-dashboard"
-                >
-                  <LayoutDashboard className="mr-2 h-4 w-4" />
-                  Dashboard
-                </Button>
-              </Link>
-              {user?.role === "admin" && (
+              {user?.role === "admin" ? (
                 <Link href="/admin">
                   <Button
                     variant={location === "/admin" ? "secondary" : "ghost"}
@@ -49,6 +39,17 @@ export function AppHeader() {
                   >
                     <ShieldCheck className="mr-2 h-4 w-4" />
                     Admin
+                  </Button>
+                </Link>
+              ) : (
+                <Link href="/dashboard">
+                  <Button
+                    variant={location === "/dashboard" ? "secondary" : "ghost"}
+                    size="sm"
+                    data-testid="link-dashboard"
+                  >
+                    <LayoutDashboard className="mr-2 h-4 w-4" />
+                    Dashboard
                   </Button>
                 </Link>
               )}

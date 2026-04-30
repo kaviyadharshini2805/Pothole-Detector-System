@@ -68,9 +68,9 @@ function Router() {
     <Switch>
       <Route path="/" component={Landing} />
       <Route path="/dashboard">
-        <RequireAuth>
+        <RequireUserOnly>
           <Dashboard />
-        </RequireAuth>
+        </RequireUserOnly>
       </Route>
       <Route path="/report">
         <RequireUserOnly>
