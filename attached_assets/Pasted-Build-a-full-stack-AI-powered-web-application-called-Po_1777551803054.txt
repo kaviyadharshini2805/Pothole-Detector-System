@@ -1,0 +1,233 @@
+Build a full-stack AI-powered web application called “Pothole Reporter” with clean, modular, production-ready code.
+
+🧱 TECH STACK (DO NOT CHANGE)
+Frontend: React (Vite) + Tailwind CSS
+Backend: Python (FastAPI)
+Database: PostgreSQL
+Authentication: JWT (python-jose) + bcrypt (passlib)
+AI Model: YOLOv8 using Ultralytics
+📁 EXACT PROJECT STRUCTURE
+pothole-reporter/
+├── frontend/
+│   ├── src/
+│   │   ├── components/
+│   │   │   ├── Navbar.jsx
+│   │   │   ├── ReportCard.jsx
+│   │   │   ├── StatusBadge.jsx
+│   │   │   └── Loader.jsx
+│   │   │
+│   │   ├── pages/
+│   │   │   ├── Login.jsx
+│   │   │   ├── Signup.jsx
+│   │   │   ├── Dashboard.jsx
+│   │   │   ├── Report.jsx
+│   │   │   └── AdminDashboard.jsx
+│   │   │
+│   │   ├── services/
+│   │   │   └── api.js
+│   │   │
+│   │   ├── hooks/
+│   │   │   └── useAuth.js
+│   │   │
+│   │   ├── App.jsx
+│   │   └── main.jsx
+│   ├── index.html
+│   └── package.json
+│
+├── backend/
+│   ├── app/
+│   │   ├── main.py
+│   │   ├── database.py
+│   │   │
+│   │   ├── models/
+│   │   │   ├── user.py
+│   │   │   └── report.py
+│   │   │
+│   │   ├── schemas/
+│   │   │   ├── user.py
+│   │   │   └── report.py
+│   │   │
+│   │   ├── routes/
+│   │   │   ├── auth.py
+│   │   │   ├── report.py
+│   │   │   └── admin.py
+│   │   │
+│   │   ├── services/
+│   │   │   └── yolo_service.py
+│   │   │
+│   │   ├── core/
+│   │   │   ├── config.py
+│   │   │   ├── security.py
+│   │   │   └── deps.py
+│   │
+│   ├── ai/
+│   │   ├── model/
+│   │   │   └── best.pt
+│   │   ├── train.py
+│   │   └── detect.py
+│   │
+│   ├── data/
+│   │   ├── images/
+│   │   │   ├── train/
+│   │   │   └── val/
+│   │   ├── labels/
+│   │   │   ├── train/
+│   │   │   └── val/
+│   │   └── data.yaml
+│   │
+│   ├── requirements.txt
+│   └── .env
+│
+└── README.md
+🔐 AUTHENTICATION IMPLEMENTATION (EXACT)
+Use FastAPI OAuth2PasswordBearer
+JWT token generation using python-jose
+Password hashing using passlib (bcrypt)
+
+Implement:
+
+POST /auth/register
+POST /auth/login
+
+Token must be sent in Authorization header: Bearer <token>
+
+🔑 DEFAULT ADMIN SEED (MANDATORY)
+
+On server startup:
+
+Check if admin exists
+If not, create:
+email: admin@potholereporter.com
+password: admin123
+role: admin
+👤 USER FLOW (EXACT LOGIC)
+REPORT SUBMISSION FLOW
+User uploads image
+Frontend sends multipart/form-data to:
+POST /report/
+Backend:
+Save file temporarily
+Call YOLO detection service
+🤖 YOLOv8 DETECTION (IMPLEMENTATION DETAILS)
+
+In yolo_service.py:
+
+Load model:
+from ultralytics import YOLO
+model = YOLO("backend/ai/model/best.pt")
+Run prediction:
+results = model(image_path)
+Extract confidence:
+conf = max([box.conf for box in results[0].boxes]) if results[0].boxes else 0
+Logic:
+if conf >= 0.5:
+    return True, conf
+else:
+    return False, conf
+🧑‍💼 ADMIN LOGIC (EXACT)
+
+Routes:
+
+GET /admin/reports
+PUT /admin/update-status/{report_id}
+
+Status values:
+
+Uploaded
+Verified
+In Progress
+Completed
+
+Only users with role = "admin" can access.
+
+🗄️ DATABASE TABLES (EXACT SQL)
+CREATE TABLE users (
+  id SERIAL PRIMARY KEY,
+  username VARCHAR(50),
+  email VARCHAR(100) UNIQUE,
+  password_hash TEXT,
+  role VARCHAR(10)
+);
+
+CREATE TABLE reports (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER REFERENCES users(id),
+  image_url TEXT,
+  latitude FLOAT,
+  longitude FLOAT,
+  description TEXT,
+  status VARCHAR(20),
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+🤖 YOLO TRAINING (EXACT CODE REQUIREMENT)
+
+In train.py, include:
+
+from ultralytics import YOLO
+
+model = YOLO("yolov8n.pt")
+
+model.train(
+    data="backend/data/data.yaml",
+    epochs=20,
+    imgsz=640
+)
+📊 data.yaml (EXACT CONTENT)
+path: backend/data
+train: images/train
+val: images/val
+
+names:
+  0: pothole
+📥 DATASET INSTRUCTIONS (MANDATORY)
+
+Include instructions:
+
+Download pothole dataset from Kaggle
+Convert annotations to YOLO format
+Place images and labels correctly
+🎨 UI DESIGN (STRICT VISUAL RULES)
+Primary color: teal (#0f766e)
+Background: white / light gray
+Card UI with rounded-xl
+Shadow: shadow-md
+UI COMPONENT BEHAVIOR
+Dashboard:
+Grid layout of report cards
+Floating "+" button bottom-right
+Report Page:
+Drag-and-drop upload box
+Map using Leaflet
+Draggable marker
+Admin Dashboard:
+Table with:
+Image thumbnail
+Status dropdown
+Update button
+🔌 FULL API LIST (EXACT)
+POST /auth/register
+POST /auth/login
+POST /report/
+GET /report/my
+GET /admin/reports
+PUT /admin/update-status/{id}
+⚙️ EXTRA FEATURES (IMPLEMENT)
+Loading spinner during AI detection
+Toast notifications (success/error)
+Proper error handling
+🚀 RUN INSTRUCTIONS (EXACT)
+
+Backend:
+
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+
+Frontend:
+
+npm install
+npm run dev
+🎯 FINAL REQUIREMENT
+Code must run without errors
+Clean separation of concerns
+Ready for GitHub portfolio
+YOLO model must be pluggable (can replace best.pt easily)
